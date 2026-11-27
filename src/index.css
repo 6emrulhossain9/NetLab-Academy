@@ -1,0 +1,251 @@
+@import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+  --paper: #f4ebe0;
+  --paper-2: #f7efe4;
+  --sheet: #f9f2e8;
+  --stage: #faf3e9;
+  --card: #f8f0e6;
+  --card-2: #f6eee3;
+  --surface-elevated: #fbf7f1;
+  --line: #ddd3c5;
+  --line-soft: #e6ddd0;
+  --line-strong: #c6bbac;
+  --edge: #46413b;
+  --ink: #1d1b18;
+  --ink-2: #34302b;
+  --muted: #6f6961;
+  --muted-2: #8b847a;
+  --green: #cfe3b2;
+  --green-2: #b2d491;
+  --green-3: #7fc278;
+  --green-ink: #1f3b1c;
+  --green-tile: #e8efd9;
+  --green-tile-line: #c9d6b3;
+  --violet: #e7ddf5;
+  --violet-tile: #ebe3f1;
+  --violet-tile-line: #d5c8e2;
+  --violet-ink: #47327d;
+  --amber: #f6e6c9;
+  --amber-line: #dec596;
+  --amber-ink: #6d4a0c;
+  --coral: #f8d5cf;
+  --coral-line: #e2b2aa;
+  --coral-ink: #7d241d;
+  --blue: #d6e5f6;
+  --blue-line: #aec9e6;
+  --blue-ink: #1b4f7c;
+  --rust: #d0683a;
+  --teal: #1d7066;
+  --drop: #1d1b18;
+  --pop-shadow: 1.5px 2.5px 0 var(--drop);
+  --pop-shadow-sm: 1px 1.8px 0 var(--drop);
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 1px 0 rgba(80, 60, 35, 0.06), 0 10px 22px -16px rgba(80, 60, 35, 0.35);
+  --sheet-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 0 rgba(80, 60, 35, 0.05), 0 18px 40px -30px rgba(80, 60, 35, 0.45);
+  --grid-stroke: rgba(111, 105, 97, 0.16);
+  --font: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #211e1a;
+  --paper-2: #25211c;
+  --sheet: #28241f;
+  --stage: #292520;
+  --card: #26231e;
+  --card-2: #24201c;
+  --surface-elevated: #2e2923;
+  --line: #342f28;
+  --line-soft: #2e2923;
+  --line-strong: #4f473d;
+  --edge: #c6bfb7;
+  --ink: #efe6d6;
+  --ink-2: #ddd3c2;
+  --muted: #a3998b;
+  --muted-2: #8d7f6c;
+  --green: #3f4c2b;
+  --green-2: #4e5e36;
+  --green-3: #7fc278;
+  --green-ink: #d5f0cb;
+  --green-tile: #364125;
+  --green-tile-line: #495734;
+  --violet: #3f3154;
+  --violet-tile: #3b2f4d;
+  --violet-tile-line: #54446b;
+  --violet-ink: #e0d3f7;
+  --amber: #4c3d24;
+  --amber-line: #6b5633;
+  --amber-ink: #f5deb0;
+  --coral: #53312b;
+  --coral-line: #73443c;
+  --coral-ink: #f5bfb8;
+  --blue: #293c4f;
+  --blue-line: #3d5873;
+  --blue-ink: #c6e1fa;
+  --rust: #e8834d;
+  --teal: #5ec2b7;
+  --drop: #050403;
+  --pop-shadow: 1.5px 2.5px 0 var(--drop);
+  --pop-shadow-sm: 1px 1.8px 0 var(--drop);
+  --card-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.04), 0 1px 0 rgba(0, 0, 0, 0.25), 0 10px 22px -16px rgba(0, 0, 0, 0.7);
+  --sheet-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.05), 0 1px 0 rgba(0, 0, 0, 0.2), 0 18px 40px -30px rgba(0, 0, 0, 0.85);
+  --grid-stroke: rgba(239, 230, 214, 0.075);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.5;
+  background-color: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile Paper & Ink Surfaces matching designed-to-scale.vercel.app */
+.nl-topbar {
+  background: var(--paper-2);
+  border-bottom: 1px solid var(--line-strong);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 18px -16px rgba(80, 60, 35, 0.35);
+}
+
+:root[data-theme="dark"] .nl-topbar {
+  box-shadow: 0 1px 0 rgba(255, 240, 220, 0.04), 0 8px 18px -16px rgba(0, 0, 0, 0.8);
+}
+
+.nl-sheet {
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--sheet-shadow);
+}
+
+.nl-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+}
+
+.nl-stage-box {
+  background: var(--stage);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Tactile ink buttons */
+.nl-btn-pop {
+  border: 1.5px solid var(--ink);
+  box-shadow: var(--pop-shadow);
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease;
+}
+
+.nl-btn-pop:hover:not(:disabled) {
+  transform: translate(-0.5px, -0.5px);
+  box-shadow: 2px 3.2px 0 var(--drop);
+}
+
+.nl-btn-pop:active:not(:disabled) {
+  transform: translate(1px, 1.8px);
+  box-shadow: 0.5px 0.8px 0 var(--drop);
+}
+
+.nl-btn-pop-sm {
+  border: 1.5px solid var(--ink);
+  box-shadow: var(--pop-shadow-sm);
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease;
+}
+
+.nl-btn-pop-sm:hover:not(:disabled) {
+  transform: translate(-0.5px, -0.5px);
+}
+
+.nl-btn-pop-sm:active:not(:disabled) {
+  transform: translate(0.75px, 1.2px);
+  box-shadow: 0 0 0 var(--drop);
+}
+
+.nl-btn-ghost {
+  border: 1px solid var(--line-strong);
+  background: var(--surface-elevated);
+  color: var(--ink-2);
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.nl-btn-ghost:hover:not(:disabled) {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Custom subtle scrollbars */
+.nl-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.nl-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.nl-scroll::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 99px;
+}
+
+.nl-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+
+/* Packet travel animation along SVG paths */
+@keyframes nlPulseRing {
+  0%, 100% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.25;
+    transform: scale(1.12);
+  }
+}
+
+.nl-inline-code {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 1px 5px;
+  font-size: 0.92em;
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "NetLab Academy",
+  "description": "Interactive computer networking academy with animated isometric protocol diagrams, network topology playground, subnetting toolkit, simulated network terminal, and AI networking instructor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
