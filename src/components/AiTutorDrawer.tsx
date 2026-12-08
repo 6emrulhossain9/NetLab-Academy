@@ -1,5 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Sparkles, X, Send, Loader2, AlertCircle, RotateCcw } from 'lucide-react';
+import {
+  CLIENT_MAX_HISTORY_MESSAGES,
+  CLIENT_MAX_MESSAGE_CHARS,
+  CLIENT_TUTOR_TIMEOUT_MS,
+  parseTutorApiResponse,
+} from '../utils/tutorClient';
 
 export interface TutorContext {
   mode: string;
@@ -27,6 +33,13 @@ interface AiTutorDrawerProps {
   onClearQueuedPrompt: () => void;
 }
 
+const WELCOME_MESSAGE: ChatMessage = {
+  id: 'welcome',
+  role: 'assistant',
+  content:
+    'Hello! I am your NetLab Academy Networking Instructor. Ask me to simplify a protocol, verify subnetting math, generate practice questions, or troubleshoot your simulated Net Lab topology.',
+};
+
 const QUICK_PROMPTS = [
   'Explain this step with a simple analogy',
   'Quiz me with 1 practical scenario question',
@@ -41,67 +54,126 @@ export const AiTutorDrawer: React.FC<AiTutorDrawerProps> = ({
   queuedPrompt,
   onClearQueuedPrompt,
 }) => {
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'welcome',
-      role: 'assistant',
-      content:
-        'Hello! I am your NetLab Academy Networking Instructor. Ask me to simplify a protocol, verify subnetting math, generate practice questions, or troubleshoot your simulated Net Lab topology.',
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const messagesRef = useRef<ChatMessage[]>(messages);
+  const loadingRef = useRef(false);
+  const activeRequestRef = useRef<{
+    controller: AbortController;
+    timedOut: boolean;
+    cancelled: boolean;
+  } | null>(null);
 
-  const sendMessage = async (text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed || loading) return;
+  messagesRef.current = messages;
 
-    const userMsg: ChatMessage = {
-      id: `u-${Date.now()}`,
-      role: 'user',
-      content: trimmed,
-    };
-    const nextHistory = [...messages, userMsg];
-    setMessages(nextHistory);
-    setInput('');
-    setErrorMsg(null);
-    setLoading(true);
-
-    try {
-      const res = await fetch('/api/tutor', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: nextHistory
-            .filter((m) => m.id !== 'welcome')
-            .map((m) => ({ role: m.role, content: m.content })),
-          context,
-        }),
-      });
-      const data = (await res.json()) as { reply?: string; error?: string };
-      if (!res.ok || !data.reply) {
-        setErrorMsg(data.error || 'Unable to reach AI Networking Instructor right now.');
-      } else {
-        setMessages((prev) => [
-          ...prev,
-          { id: `a-${Date.now()}`, role: 'assistant', content: data.reply! },
-        ]);
-      }
-    } catch {
-      setErrorMsg('Network error reaching the local /api/tutor endpoint.');
-    } finally {
-      setLoading(false);
+  const cancelActiveRequest = useCallback(() => {
+    if (activeRequestRef.current) {
+      activeRequestRef.current.cancelled = true;
+      activeRequestRef.current.controller.abort();
+      activeRequestRef.current = null;
     }
-  };
+    loadingRef.current = false;
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      cancelActiveRequest();
+    };
+  }, [cancelActiveRequest]);
+
+  const sendMessage = useCallback(
+    async (text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed || loadingRef.current) return;
+
+      if (trimmed.length > CLIENT_MAX_MESSAGE_CHARS) {
+        setErrorMsg(`Please keep your question under ${CLIENT_MAX_MESSAGE_CHARS} characters.`);
+        return;
+      }
+
+      const userMsg: ChatMessage = {
+        id: `u-${Date.now()}`,
+        role: 'user',
+        content: trimmed,
+      };
+      const nextHistory = [...messagesRef.current, userMsg];
+      messagesRef.current = nextHistory;
+      setMessages(nextHistory);
+      setInput('');
+      setErrorMsg(null);
+      loadingRef.current = true;
+      setLoading(true);
+
+      const controller = new AbortController();
+      const requestState = { controller, timedOut: false, cancelled: false };
+      activeRequestRef.current = requestState;
+
+      const timeoutId = window.setTimeout(() => {
+        requestState.timedOut = true;
+        controller.abort();
+      }, CLIENT_TUTOR_TIMEOUT_MS);
+
+      try {
+        const outboundMessages = nextHistory
+          .filter((m) => m.id !== 'welcome')
+          .slice(-CLIENT_MAX_HISTORY_MESSAGES)
+          .map((m) => ({ role: m.role, content: m.content }));
+
+        const res = await fetch('/api/tutor', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            messages: outboundMessages,
+            context,
+          }),
+        });
+
+        const rawText = await res.text();
+        if (requestState.cancelled) return;
+
+        const parsed = parseTutorApiResponse(res.status, res.ok, rawText);
+        if (!parsed.ok) {
+          setErrorMsg(parsed.error);
+        } else {
+          setMessages((prev) => [
+            ...prev,
+            { id: `a-${Date.now()}`, role: 'assistant', content: parsed.reply },
+          ]);
+        }
+      } catch (err) {
+        if (requestState.cancelled) return;
+        if (requestState.timedOut || (err instanceof DOMException && err.name === 'AbortError')) {
+          setErrorMsg(
+            'The request timed out while waiting for the AI instructor. Please try again.'
+          );
+        } else {
+          setErrorMsg(
+            'Unable to reach the AI instructor. Please check your internet connection and try again.'
+          );
+        }
+      } finally {
+        window.clearTimeout(timeoutId);
+        if (activeRequestRef.current === requestState) {
+          activeRequestRef.current = null;
+          loadingRef.current = false;
+          setLoading(false);
+        }
+      }
+    },
+    [context]
+  );
 
   useEffect(() => {
     if (open && queuedPrompt) {
       void sendMessage(queuedPrompt);
       onClearQueuedPrompt();
     }
-  }, [open, queuedPrompt]);
+  }, [open, queuedPrompt, sendMessage, onClearQueuedPrompt]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -133,7 +205,9 @@ export const AiTutorDrawer: React.FC<AiTutorDrawerProps> = ({
           <button
             type="button"
             onClick={() => {
-              setMessages([messages[0]]);
+              cancelActiveRequest();
+              messagesRef.current = [WELCOME_MESSAGE];
+              setMessages([WELCOME_MESSAGE]);
               setErrorMsg(null);
             }}
             aria-label="Reset conversation"
@@ -238,6 +312,7 @@ export const AiTutorDrawer: React.FC<AiTutorDrawerProps> = ({
         <input
           type="text"
           value={input}
+          maxLength={CLIENT_MAX_MESSAGE_CHARS}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask about TCP, OSPF, VLANs, subnetting…"
           className="flex-1 rounded-lg border border-[var(--line-strong)] bg-[var(--surface-elevated)] px-3 py-2 text-[12px] text-[var(--ink)] placeholder:text-[var(--muted-2)]"

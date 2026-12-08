@@ -18,19 +18,54 @@ const DEFAULT_PROGRESS: LearnerProgress = {
   history: [],
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function loadProgress(): LearnerProgress {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_PROGRESS;
-    const parsed = JSON.parse(raw) as Partial<LearnerProgress>;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!isRecord(parsed)) return DEFAULT_PROGRESS;
+
+    const lastVisited =
+      isRecord(parsed.lastVisited) &&
+      typeof parsed.lastVisited.lessonId === 'string' &&
+      typeof parsed.lastVisited.stepIndex === 'number' &&
+      Number.isFinite(parsed.lastVisited.stepIndex)
+        ? {
+            lessonId: parsed.lastVisited.lessonId,
+            stepIndex: Math.max(0, Math.floor(parsed.lastVisited.stepIndex)),
+          }
+        : DEFAULT_PROGRESS.lastVisited;
+
     return {
-      ...DEFAULT_PROGRESS,
-      ...parsed,
-      completedSteps: parsed.completedSteps ?? {},
-      quizScores: parsed.quizScores ?? {},
-      notes: parsed.notes ?? {},
-      lastVisited: parsed.lastVisited ?? DEFAULT_PROGRESS.lastVisited,
-      history: parsed.history ?? [],
+      completedLessons: Array.isArray(parsed.completedLessons)
+        ? parsed.completedLessons.filter((id): id is string => typeof id === 'string')
+        : [],
+      completedSteps: isRecord(parsed.completedSteps)
+        ? (parsed.completedSteps as LearnerProgress['completedSteps'])
+        : {},
+      quizScores: isRecord(parsed.quizScores)
+        ? (parsed.quizScores as LearnerProgress['quizScores'])
+        : {},
+      bookmarks: Array.isArray(parsed.bookmarks)
+        ? parsed.bookmarks.filter((id): id is string => typeof id === 'string')
+        : [],
+      notes: isRecord(parsed.notes) ? (parsed.notes as LearnerProgress['notes']) : {},
+      solvedScenarios: Array.isArray(parsed.solvedScenarios)
+        ? parsed.solvedScenarios.filter((id): id is string => typeof id === 'string')
+        : [],
+      lastVisited,
+      history: Array.isArray(parsed.history)
+        ? parsed.history.filter(
+            (item): item is { lessonId: string; visitedAt: number } =>
+              isRecord(item) &&
+              typeof item.lessonId === 'string' &&
+              typeof item.visitedAt === 'number'
+          )
+        : [],
     };
   } catch {
     return DEFAULT_PROGRESS;
